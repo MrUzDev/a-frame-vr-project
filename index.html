@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>A-Frame Joystick VR Demo</title>
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  </head>
+
+  <body>
+    <script>
+      // ===== JOYSTICK MOVEMENT =====
+      AFRAME.registerComponent("joystick-move", {
+        tick: function () {
+          const gp = navigator.getGamepads()[0];
+          if (!gp) return;
+
+          const rig = this.el.object3D;
+          const speed = 0.06;
+
+          const x = gp.axes[0]; // left / right
+          const y = gp.axes[1]; // forward / back
+
+          // forward/back is usually negative
+          rig.position.x += x * speed;
+          rig.position.z += y * speed;
+        }
+      });
+
+      // ===== JOYSTICK SELECT (BUTTON A) =====
+      AFRAME.registerComponent("joystick-select", {
+        init: function () {
+          this.raycaster = new THREE.Raycaster();
+        },
+        tick: function () {
+          const gp = navigator.getGamepads()[0];
+          if (!gp || !gp.buttons[0].pressed) return;
+
+          const cam = this.el.sceneEl.camera;
+          this.raycaster.setFromCamera({ x: 0, y: 0 }, cam);
+
+          const targets = document.querySelectorAll(".selectable");
+          const objects = Array.from(targets).map(e => e.object3D);
+
+          const hits = this.raycaster.intersectObjects(objects, true);
+          if (hits.length > 0) {
+            hits[0].object.material.color.set("red");
+          }
+        }
+      });
+    </script>
+
+    <a-scene
+      vr-mode-ui="enabled: true"
+      device-orientation-permission-ui="enabled: true"
+    >
+      <!-- MUHIT -->
+      <a-sky color="#222"></a-sky>
+
+      <!-- CAMERA RIG -->
+      <a-entity id="rig" position="0 1.6 0" joystick-move>
+        <a-camera
+          look-controls="gyroEnabled: true"
+          joystick-select
+        ></a-camera>
+      </a-entity>
+
+      <!-- POL -->
+      <a-plane
+        rotation="-90 0 0"
+        width="20"
+        height="20"
+        color="#555"
+      ></a-plane>
+
+      <!-- TANLANADIGAN OBYEKTLAR -->
+      <a-box
+        class="selectable"
+        position="0 1 -4"
+        color="blue"
+      ></a-box>
+
+      <a-sphere
+        class="selectable"
+        position="2 1 -6"
+        radius="0.5"
+        color="green"
+      ></a-sphere>
+
+      <a-cylinder
+        class="selectable"
+        position="-2 1 -6"
+        radius="0.4"
+        height="1.2"
+        color="yellow"
+      ></a-cylinder>
+    </a-scene>
+  </body>
+</html>
